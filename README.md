@@ -14,6 +14,8 @@ An internet connection is required (Three.js and fonts are loaded from CDNs). Lo
 
 From the Gitar panel, **Open the Gitar tour** opens the Gitar presentation full screen on the same page; `Esc` or **← Sonar Coding Loops** brings you back.
 
+From the SonarQube panel (`#2.1`), **Secretless analysis on GitHub** opens `secretless.html` the same way: a step-by-step walkthrough of how SonarQube Cloud analyzes a GitHub repository without any stored token (GitHub OIDC token exchanged for a 30-minute, project-scoped analysis token). It also works on its own (`secretless.html`, deep link `#n` to step n).
+
 | Action | Control |
 |---|---|
 | Next / previous step | `→` / `←` (or Space, PageDown / PageUp) |

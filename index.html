@@ -770,7 +770,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
    (SonarQube CLI 1.10.0), shown on fictional code and numbers. The Gitar
    pull request example (`demos` with `pr`) illustrates the Gitar
    capabilities listed in its panel on a fictional GitHub pull request
-   (fictional repositories, code and people).
+   (fictional repositories, code and people). The SonarQube `page`
+   (secretless.html, Secretless Analysis on GitHub) follows the Sonar blog
+   "Inside Secretless Analysis: from CI identity to project-scoped access"
+   (Nov 18, 2026) and the SonarQube Cloud Secretless Analysis docs.
    ===================================================================== */
 // Official logos from the Sonar brand guide (zeroheight), light-background variants,
 // embedded as base64 PNG data URIs so the page is a single self-contained file.
@@ -893,6 +896,8 @@ const LOOPS = [
                '<b>Quality gates</b> decorate every PR / MR and block what shouldn’t merge'],
         // DevOps-cycle diagram shown instead of `runs`: IDEs and CI/CD platforms SonarQube plugs into
         cycle: { ide: [['VS Code', 'Visual Studio'], ['JetBrains', 'Eclipse']], ci: [['GitHub', 'GitLab', 'Azure DevOps'], ['Bitbucket', 'Jenkins']] },
+        // button under "What it does": opens secretless.html (Secretless Analysis on GitHub, SonarQube Cloud) full screen in #tour
+        page: { cta: 'Secretless analysis on GitHub', src: 'secretless.html', title: 'Secretless Analysis on GitHub' },
         stat: [['44%', 'less likely to report outages due to AI coding.'],
                ['24%', 'more often, SonarQube users report lower vulnerability rates due to AI coding.']],
         // Enterprise level below the product panel (#2.1.1): a team-level plan grows into one standard across the organization
@@ -2050,10 +2055,11 @@ LOOPS.forEach((L, i) => {
       <div class="ph">${panelMark(p)}<div class="lc">${L.title}<br>${L.stage}</div></div>
       <h2>${p.tag}</h2>
       <div class="cols">
-        <div><h4>What it does</h4><ul>${p.what.map(w => `<li>${w}</li>`).join('')}</ul>${p.deeps.length || p.demos.some(D => D.sides || D.pr) || p.tour ? `
+        <div><h4>What it does</h4><ul>${p.what.map(w => `<li>${w}</li>`).join('')}</ul>${p.deeps.length || p.demos.some(D => D.sides || D.pr) || p.tour || p.page ? `
           <div class="deepers">${p.deeps.map((D, d) => `<button class="deeper act" data-act="deep:${i}:${j}:${d}" title="Deep dive">${D.cta}</button>`).join('')}${p.demos.map((D, k) => D.sides || D.pr ? `
             <button class="deeper try act" data-act="demo:${i}:${j}:${k}" title="Watch an example">${PLAY}${D.cta}</button>` : '').join('')}${p.tour ? `
-            <button class="deeper gitar act" data-act="tour" title="Open the Gitar tour">${p.tour} →</button>` : ''}</div>` : ''}${p.pipeline || p.feed || p.context || p.sca ? stats(p) : ''}</div>
+            <button class="deeper gitar act" data-act="tour" title="Open the Gitar tour">${p.tour} →</button>` : ''}${p.page ? `
+            <button class="deeper act" data-act="page:${i}:${j}" title="Open ${p.page.title}">${p.page.cta} →</button>` : ''}</div>` : ''}${p.pipeline || p.feed || p.context || p.sca ? stats(p) : ''}</div>
         <div>
           ${p.feed ? feed(p) : p.context ? context(p) : p.cycle ? cycle(p.cycle) : p.pipeline ? pipeline(p.pipeline, `${i}:${j}`) : `
           <h4>${p.pr ? 'Better together' : 'Where it runs'}</h4>
@@ -2275,26 +2281,31 @@ function act(a) {
   else if (k === 'demo-toggle') demoOn.auto ? demoAuto(false) : demoOn.k === demoOn.D.last ? demoPlay(demoOn.el, demoOn.D) : demoAuto(true);
   else if (k === 'demo-close') demoClose();
   else if (k === 'tour') tourOpen();
+  else if (k === 'page') tourOpen(LOOPS[+x].products[+y].page);
   else if (k === 'tour-close') tourClose();
   else if (k === 'demo-step') { demoAuto(false); demoShow(+x); }   // PR example stepper: jump to a step
   else if (k === 'demo-view') { demoOn.el.classList.toggle('tools', x === '1'); if (x === '1') demoAuto(false); }
   return true;
 }
 // The Gitar tour runs as its own page in #tour's iframe (a same-origin blob URL, so its #hash never touches ours).
+// A product's `page` (e.g. secretless.html, next to index.html) opens in the same iframe.
 // Keys typed in it stay in it, except Esc, which brings the loops back unless the tour itself uses it (open dialog, fullscreen).
 const tourEl = document.getElementById('tour'), tourFrame = tourEl.querySelector('iframe');
 let tourUrl;
-function tourOpen() {
+function tourOpen(page) {
   tourUrl ||= URL.createObjectURL(new Blob([Uint8Array.from(atob(GITAR_TOUR), c => c.charCodeAt(0))], { type: 'text/html' }));
   clearTimeout(autoplayTimer);   // autoplay waits while the tour is open
   tourFrame.onload = () => {
-    const w = tourFrame.contentWindow;
-    w.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && !w.document.querySelector('dialog[open]') && !w.document.fullscreenElement && !w.document.webkitFullscreenElement) tourClose();
-    });
-    w.focus();
+    try {   // same origin over HTTP; from file:// a sibling page is cross-origin, so only the "← Sonar Coding Loops" pill closes it
+      const w = tourFrame.contentWindow;
+      w.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !w.document.querySelector('dialog[open]') && !w.document.fullscreenElement && !w.document.webkitFullscreenElement) tourClose();
+      });
+      w.focus();
+    } catch { tourFrame.focus(); }
   };
-  tourFrame.src = tourUrl;
+  tourFrame.title = page ? page.title : 'Gitar tour';
+  tourFrame.src = page ? page.src : tourUrl;
   tourEl.hidden = false;
 }
 function tourClose() {
